@@ -1,0 +1,31 @@
+name = "ai-digest"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+# Крон Cloudflare всегда считает время по UTC.
+# 08:00 и 16:00 UTC = 11:00 и 19:00 по Москве.
+# Первая строка — ежечасный сбор новостей, остальные — отправка дайджеста.
+[triggers]
+crons = ["0 * * * *", "0 8 * * *", "0 16 * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+CHAT_ID = "-1004326773173"          # id группы, куда слать дайджест
+TZ = "Europe/Moscow"                # только для даты в заголовке
+LLM_MODEL = "claude-haiku-4-5"        # пересказ
+SELECT_MODEL = "claude-sonnet-5"      # сортировка (отбор новостей)
+MAX_PER_SOURCE = "3"
+MAX_ITEMS = "5"
+DIGEST_CRONS = "0 8 * * *,0 16 * * *" # какие строки из crons отправляют дайджест
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ai-digest-db"
+database_id = "92206c23-c839-49f2-b45b-56c7a6c2efa1"     # появится после команды `wrangler d1 create`
+
+# Секреты. Задаются командой `npx wrangler secret put ИМЯ`, в файлы не пишутся:
+#   BOT_TOKEN          — токен бота от @BotFather
+#   ANTHROPIC_API_KEY  — ключ с console.anthropic.com
+#   TRIGGER_TOKEN      — любая придуманная строка, нужна для ручного запуска
