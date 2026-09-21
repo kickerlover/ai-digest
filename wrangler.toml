@@ -12,7 +12,7 @@ crons = ["0 * * * *", "0 8 * * *", "0 16 * * *"]
 enabled = true
 
 [vars]
-CHAT_ID = "-1004326773173"          # id группы, куда слать дайджест
+CHAT_ID = "-1003729938777"          # id группы, куда слать дайджест
 TZ = "Europe/Moscow"                # только для даты в заголовке
 LLM_MODEL = "claude-haiku-4-5"        # пересказ
 SELECT_MODEL = "claude-sonnet-5"      # сортировка (отбор новостей)
