@@ -22,6 +22,7 @@ import {
   mapLimit,
   parseCronList,
   cronHours,
+  firstSentences,
   safeHref,
   sleep,
   splitMessage,
@@ -133,7 +134,8 @@ const PROMPT = `Ты редактор телеграм-канала об иск�
 
 Требования:
 - title: короткий информативный заголовок, без кликбейта, до 100 символов
-- summary: 2–3 предложения (до 350 символов): что произошло и почему это важно
+- summary: 2–3 коротких предложения, всего до 250 символов: что произошло и почему это важно.
+  Без вводных и общих выводов вроде «Это свидетельствует о…», «Инцидент подчёркивает…»
 - в оригинале оставляй только имена собственные: компании, модели, продукты (OpenAI, Gemini, Llama)
 - всё остальное пиши по-русски: термины, должности, названия законов и ведомств переводи
   («антимонопольные исключения», а не «antitrust exemptions»)
@@ -425,7 +427,7 @@ async function rewrite(env, row, body, alsoAbout = []) {
   }
 
   const ruTitle = typeof parsed.title === "string" ? parsed.title.trim().slice(0, 200) : "";
-  const ruSummary = typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 800) : "";
+  const ruSummary = typeof parsed.summary === "string" ? firstSentences(parsed.summary.trim(), 3).slice(0, 800) : "";
   if (!ruTitle || !ruSummary) {
     console.log(`Модель вернула неполный пересказ для ${row.link} — новость пропущена`);
     return null;

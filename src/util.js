@@ -165,6 +165,16 @@ export function splitMessage(header, items, limit = 4090) {
   return chunks;
 }
 
+/**
+ * Первые n предложений: модель иногда пишет пересказ длиннее, чем просили.
+ * Граница — знак конца предложения, пробел и заглавная буква или кавычка,
+ * поэтому «$3,5 млрд. и» и «GPT-6.» внутри фразы не режутся.
+ */
+export function firstSentences(text, n) {
+  const sentences = String(text).split(/(?<=[.!?…])\s+(?=[A-ZА-ЯЁ«"])/);
+  return sentences.slice(0, n).join(" ");
+}
+
 // ------------------------------------------------------------------ HTML
 
 export function escapeHtml(text) {
