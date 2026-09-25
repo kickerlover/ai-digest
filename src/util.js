@@ -133,20 +133,32 @@ export function assemble({ hr = [], picks = [], backup = [] }, { maxHr, total, m
 }
 
 /**
+ * Длина текста, который увидит читатель. Лимит Telegram (4096) считается после разбора
+ * разметки, поэтому теги и адреса ссылок в него не входят, а &amp; и прочие — один символ.
+ */
+export function visibleLength(html) {
+  return String(html)
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(?:quot|lt|gt|amp);/g, "x").length;
+}
+
+/**
  * Режет выпуск на сообщения по лимиту Telegram, не разрывая новости.
  * Возвращает [{ text, items }], где items — номера новостей в этой части:
  * по ним после успешной отправки помечаются опубликованные.
  */
-export function splitMessage(header, items, limit = 4000) {
+export function splitMessage(header, items, limit = 4090) {
   const chunks = [];
-  let current = { text: "", items: [] };
+  let current = { text: "", items: [], length: 0 };
   const parts = [{ text: header, index: -1 }, ...items.map((text, index) => ({ text, index }))];
   for (const part of parts) {
-    if (current.text && current.text.length + part.text.length + 1 > limit) {
+    const length = visibleLength(part.text) + 1;
+    if (current.text && current.length + length > limit) {
       chunks.push(current);
-      current = { text: "", items: [] };
+      current = { text: "", items: [], length: 0 };
     }
     current.text += part.text + "\n";
+    current.length += length;
     if (part.index >= 0) current.items.push(part.index);
   }
   if (current.text) chunks.push(current);
@@ -169,9 +181,11 @@ export function safeHref(link) {
 }
 
 /** Запасной вариант, если Telegram не разобрал разметку: простой текст, ссылки в скобках. */
-export function htmlToText(html) {
+export function htmlToText(html, withLinks = true) {
   return String(html)
-    .replace(/<a\s+href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => `${label} (${href})`)
+    .replace(/<a\s+href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) =>
+      withLinks ? `${label} (${href})` : label,
+    )
     .replace(/<[^>]+>/g, "")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, "<")
