@@ -14,10 +14,11 @@ enabled = true
 [vars]
 CHAT_ID = "-1003729938777"          # id группы, куда слать дайджест
 TZ = "Europe/Moscow"                # только для даты в заголовке
-LLM_MODEL = "claude-haiku-4-5"        # пересказ
-SELECT_MODEL = "claude-sonnet-5"      # сортировка (отбор новостей)
+LLM_MODEL = "gpt-5.4-mini"        # пересказ
+SELECT_MODEL = "gpt-5.4"      # сортировка (отбор новостей)
 MAX_PER_SOURCE = "3"
 MAX_ITEMS = "5"
+MAX_STARTUP_ITEMS = "2"              # стартапы внутри общего лимита выпуска
 DIGEST_CRONS = "0 6 * * *"           # какие строки из crons отправляют дайджест
 
 [[d1_databases]]
@@ -27,5 +28,5 @@ database_id = "92206c23-c839-49f2-b45b-56c7a6c2efa1"     # появится по
 
 # Секреты. Задаются командой `npx wrangler secret put ИМЯ`, в файлы не пишутся:
 #   BOT_TOKEN          — токен бота от @BotFather
-#   ANTHROPIC_API_KEY  — ключ с console.anthropic.com
+#   OPENAI_API_KEY  — ключ с platform.openai.com
 #   TRIGGER_TOKEN      — любая придуманная строка, нужна для ручного запуска

@@ -46,13 +46,28 @@ const FEEDS = {
   "HR Dive": "https://www.hrdive.com/feeds/news/",
   "Josh Bersin": "https://joshbersin.com/feed/",
   "Хабр · HR": "https://habr.com/ru/rss/flows/human_resources/articles/",
+  // продукты HRtech и инвестиции в стартапы; нерелевантные темы отсеивает редактор
+  "HR Tech Feed": "https://hrtechfeed.com/feed/",
+  "Tech Funding News": "https://techfundingnews.com/feed/",
 };
 
 // HR-издания пишут обо всём подряд, поэтому лишнее отсеивается при отборе,
 // а доля новостей про найм в дайджесте ограничена настройкой MAX_HR_ITEMS.
 
 const SELECT_PROMPT = `Ты редактор телеграм-канала об искусственном интеллекте.
-Ниже пронумерованный список заголовков новостей. Раздели подходящие на три группы.
+Ниже пронумерованный список новостей. Раздели подходящие на четыре группы.
+
+startups — интересные стартапы и молодые продукты в HRtech и HR AI.
+Приоритет: поиск кандидатов, подбор, скрининг, интервью, оценка и онбординг.
+Обучение, удержание и HR-аналитика подходят, если есть конкретный полезный продукт.
+Нужен содержательный повод: запуск, новая функция, независимый кейс применения
+или инвестиции с объяснением, какую задачу и для кого решает продукт.
+В этой группе допустим HRtech без ИИ, если технология автоматизирует HR-задачу.
+Не включай обычные HR-услуги, аутсорсинг, зарплатные новости и раунды без описания продукта.
+Новая функция крупной устоявшейся платформы сама по себе не делает её стартапом:
+такие новости отправляй в hr или picks по обычным правилам.
+Сортируй по практической пользе для рекрутера. Не больше <<MAX_STARTUPS>> позиций;
+если подходящих нет — пустой массив. Стартапы не дублируй в остальных группах.
 
 hr — главная рубрика канала: искусственный интеллект в рекрутменте.
 В первую очередь — новые инструменты: запуск ИИ-продуктов для найма, свежие функции
@@ -75,7 +90,8 @@ picks — прочие главные темы канала:
 <<FOCUS>>
 
 Жёсткие требования к группе picks — новость должна проходить все три.
-Для группы hr обязательны только пункты 2 и 3, пункт 1 для неё не нужен:
+Для группы hr обязательны только пункты 2 и 3, пункт 1 для неё не нужен;
+для startups обязательны все три, с учётом описанных выше поводов:
 1. Есть конкретное событие: что-то вышло, запустилось, произошло, опубликовано, решено.
    Обзоры чужих обсуждений, «в сети спорят», «эксперты задумались», колонки без новости — не годятся.
 2. Если несколько статей об одном и том же событии (пусть из разных изданий, пусть
@@ -89,9 +105,11 @@ backup — то, что требованиям выше не отвечает, �
 аналитика и разборы, мнения и прогнозы, обзоры трендов, применение ИИ в индустриях,
 регулирование и политика, влияние ИИ на рынок труда и занятость, инциденты безопасности.
 И здесь ИИ должен быть предметом новости, а не упоминанием.
-Эта группа идёт в выпуск только когда hr и picks не набрали нужное количество.
+Эта группа идёт в выпуск только когда startups, hr и picks не набрали нужное количество.
 
-Не включай никуда: раунды инвестиций и оценки компаний (в том числе крупные раунды
+Исключение для startups: инвестиции допустимы только по правилам этой группы;
+сумма раунда не должна быть единственной причиной отбора.
+Для остальных новостей не включай никуда: раунды инвестиций и оценки компаний (в том числе крупные раунды
 и новости о росте оценки, даже если в них объясняют, чем занимается компания), маркетинговые партнёрства,
 скидки и рекламу, статьи-подборки («5 лучших ИИ-инструментов», «как заработать на нейросетях»),
 а также назначения и уходы руководителей (кто кого нанял или уволил из топ-менеджмента),
@@ -100,7 +118,7 @@ backup — то, что требованиям выше не отвечает, �
 и комплаенса, где ИИ лишь упомянут, анонсы вебинаров, круглых столов, конференций
 и других мероприятий.
 Выход нового инструмента или функции — это picks, а не подборка.
-Из HR-изданий бери только материалы, где ИИ или автоматизация названы прямо в заголовке
+Кроме описанного выше исключения для startups, из HR-изданий бери только материалы, где ИИ или автоматизация названы прямо в заголовке
 или очевидны из него. Общие HR-новости и советы без ИИ (визы, льготы, трудовые споры,
 судебная практика, «поддержка важнее функций», опросы финдиректоров) не нужны нигде,
 даже если издание — HR-tech.
@@ -117,14 +135,14 @@ backup — то, что требованиям выше не отвечает, �
 - при равной важности предпочитай новость, которая добавляет в подборку новую тему.
 
 В каждой группе сортируй по убыванию важности для читателя: самое значимое первым.
-Всего во всех трёх группах вместе — не больше <<COUNT>> позиций, но это потолок, а не цель:
+Всего во всех четырёх группах вместе — не больше <<COUNT>> позиций, но это потолок, а не цель:
 не добирай слабыми новостями ради количества. Если новость пограничная — клади её
 в backup, а не выбрасывай.
 Один номер не может быть в двух группах или в двух позициях. Пустая группа — нормально.
 
 Каждая позиция — массив номеров одного события: [12] или [12, 7, 3].
 Ответь только JSON без markdown и пояснений:
-{"hr": [[12], [7, 3]], "picks": [[1], [5]], "backup": [[9]]}
+{"startups": [[4]], "hr": [[12], [7, 3]], "picks": [[1], [5]], "backup": [[9]]}
 
 Список:
 <<LIST>>`;
@@ -140,6 +158,9 @@ const PROMPT = `Ты редактор телеграм-канала об иск�
 - всё остальное пиши по-русски: термины, должности, названия законов и ведомств переводи
   («антимонопольные исключения», а не «antitrust exemptions»)
 - не добавляй фактов, которых нет в тексте
+- если это HRtech-стартап или новый HR-продукт: назови продукт, кому он полезен
+  и какую задачу решает. Инвестиции — второстепенная деталь, не весь пересказ.
+  Не называй продукт ИИ-продуктом, если это не подтверждается статьёй.
 
 Ответь только JSON без markdown и пояснений:
 {"title": "...", "summary": "..."}
@@ -299,28 +320,27 @@ async function collect(env) {
  * При 429, 5xx и тайм-ауте — один повтор с паузой.
  */
 async function askLLM(env, prompt, maxTokens, model) {
-  const modelId = model || env.LLM_MODEL || "claude-haiku-4-5";
+  if (!env.OPENAI_API_KEY) throw new Error("Не задан OPENAI_API_KEY");
+  const modelId = model || env.LLM_MODEL || "gpt-5.4-mini";
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (attempt > 1) await sleep(lastError.waitMs || 2000);
 
     let res;
     try {
-      res = await fetch("https://api.anthropic.com/v1/messages", {
+      res = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-api-key": env.ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
+          authorization: `Bearer ${env.OPENAI_API_KEY}`,
         },
         body: JSON.stringify({
           model: modelId,
-          max_tokens: maxTokens,
-          // Sonnet 5 не принимает temperature (400), Haiku — принимает
-          ...(/haiku/.test(modelId) ? { temperature: 0 } : {}),
-          // у Sonnet 5 «думание» включено по умолчанию и съедает max_tokens — ответ обрезался бы
-          ...(/haiku/.test(modelId) ? {} : { thinking: { type: "disabled" } }),
-          messages: [{ role: "user", content: prompt }],
+          max_output_tokens: maxTokens,
+          reasoning: { effort: "none" },
+          text: { format: { type: "json_object" } },
+          store: false,
+          input: [{ role: "user", content: prompt }],
         }),
         signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
       });
@@ -331,13 +351,17 @@ async function askLLM(env, prompt, maxTokens, model) {
 
     if (res.ok) {
       const data = await res.json();
-      if (data.stop_reason === "max_tokens") {
-        throw new Error(`ответ модели обрезан: не хватило max_tokens (${maxTokens})`);
+      if (data.status !== "completed") {
+        throw new Error(`ответ OpenAI не завершён: ${data.incomplete_details?.reason || data.status || "unknown"}`);
       }
-      const raw = (data.content || [])
-        .filter((b) => b.type === "text")
+      const content = (data.output || []).filter((item) => item.type === "message")
+        .flatMap((item) => item.content || []);
+      if (content.some((b) => b.type === "refusal")) throw new Error("OpenAI отказался обработать запрос");
+      const raw = content
+        .filter((b) => b.type === "output_text")
         .map((b) => b.text)
         .join("");
+      if (!raw.trim()) throw new Error("OpenAI вернул пустой ответ");
       return extractJson(raw);
     }
 
@@ -352,12 +376,15 @@ async function askLLM(env, prompt, maxTokens, model) {
 
 /**
  * Показывает модели заголовки неотправленных новостей и просит разложить
- * подходящие по группам. Возвращает { hr, picks, backup, seen } или null,
+ * подходящие по группам. Возвращает { startups, hr, picks, backup, seen } или null,
  * если модель дважды не справилась — тогда выпуск пропускается, а не уходит без фильтра.
  */
 async function selectNews(env, rows, count, recentTitles) {
   const oneLine = (text) => String(text).replace(/\s+/g, " ").trim().slice(0, 200);
-  const list = rows.map((row, i) => `${i + 1}. [${row.source}] ${oneLine(row.title)}`).join("\n");
+  const list = rows.map((row, i) =>
+    `${i + 1}. [${row.source}] ${oneLine(row.title)}` +
+    (row.excerpt ? ` — ${oneLine(row.excerpt)}` : ""),
+  ).join("\n");
   const recent = recentTitles.length
     ? recentTitles.map((title) => `- ${oneLine(title)}`).join("\n")
     : "(пока ничего)";
@@ -365,14 +392,17 @@ async function selectNews(env, rows, count, recentTitles) {
     "новые модели ИИ и их возможности, научные исследования и прорывы, ИИ-агенты, " +
     "выход новых инструментов для работы с ИИ и заметных функций в существующих ИИ-продуктах. " +
     "Сам ИИ должен быть предметом новости, а не упоминанием";
-  const prompt = fill(SELECT_PROMPT, { FOCUS: focus, COUNT: count, RECENT: recent, LIST: list });
+  const prompt = fill(SELECT_PROMPT, {
+    FOCUS: focus, COUNT: count, RECENT: recent, LIST: list,
+    MAX_STARTUPS: intVar(env, "MAX_STARTUP_ITEMS", 2),
+  });
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     let parsed;
     try {
-      parsed = await askLLM(env, prompt, 1000, env.SELECT_MODEL || "claude-sonnet-5");
+      parsed = await askLLM(env, prompt, 1000, env.SELECT_MODEL || "gpt-5.4");
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("ответ не похож на группы hr/picks/backup");
+        throw new Error("ответ не похож на группы startups/hr/picks/backup");
       }
     } catch (err) {
       console.log(`Отбор не удался (попытка ${attempt} из 2): ${err}`);
@@ -390,16 +420,17 @@ async function selectNews(env, rows, count, recentTitles) {
         )
         .filter((event) => event.length);
 
+    const startups = byGroups(parsed.startups);
     const hr = byGroups(parsed.hr);
     const picks = byGroups(parsed.picks);
     const backup = byGroups(parsed.backup);
-    const merged = [...hr, ...picks, ...backup].filter((event) => event.length > 1).length;
+    const merged = [...startups, ...hr, ...picks, ...backup].filter((event) => event.length > 1).length;
     console.log(
-      `Отобрано моделью: ${hr.length} про найм + ${picks.length + backup.length} прочих ` +
+      `Отобрано моделью: ${startups.length} стартапов + ${hr.length} про найм + ${picks.length + backup.length} прочих ` +
         `(из них запасных ${backup.length}) из ${rows.length}` +
         (merged ? `, объединено событий: ${merged}` : ""),
     );
-    return { hr, picks, backup, seen };
+    return { startups, hr, picks, backup, seen };
   }
   return null;
 }
@@ -602,8 +633,8 @@ async function sendDigest(env, { issue = Math.floor(Date.now() / 3600000) } = {}
   // queued — сколько всего свежих в очереди (считается тем же запросом)
   const { results: rows } = await env.DB
     .prepare(
-      "SELECT link, source, title, ru_title, ru_summary, queued FROM (" +
-        " SELECT link, source, title, ru_title, ru_summary, added, rowid AS rid," +
+      "SELECT link, source, title, excerpt, ru_title, ru_summary, queued FROM (" +
+        " SELECT link, source, title, substr(body, 1, 240) AS excerpt, ru_title, ru_summary, added, rowid AS rid," +
         " ROW_NUMBER() OVER (PARTITION BY source ORDER BY added DESC, rowid DESC) AS rn," +
         " COUNT(*) OVER () AS queued" +
         " FROM news WHERE sent=0 AND added>=? AND added<=? AND " + SPONSORED_SQL +
@@ -631,6 +662,7 @@ async function sendDigest(env, { issue = Math.floor(Date.now() / 3600000) } = {}
   const maxPerSource = intVar(env, "MAX_PER_SOURCE", 3, 1);
   const maxItems = intVar(env, "MAX_ITEMS", 12);
   const maxHr = intVar(env, "MAX_HR_ITEMS", 3);
+  const maxStartups = intVar(env, "MAX_STARTUP_ITEMS", 2);
   const total = maxHr + maxItems;
 
   const selection = await selectNews(env, rows, total * 2, recent.map((r) => r.ru_title));
@@ -662,8 +694,8 @@ async function sendDigest(env, { issue = Math.floor(Date.now() / 3600000) } = {}
       .bind(now - BODY_TTL_DAYS * 86400),
   ]);
 
-  const { hrSelected, restSelected } = assemble(selection, { maxHr, total, maxPerSource });
-  const events = [...hrSelected, ...restSelected];
+  const { startupSelected, hrSelected, restSelected } = assemble(selection, { maxHr, maxStartups, total, maxPerSource });
+  const events = [...startupSelected, ...hrSelected, ...restSelected];
   if (!events.length) {
     console.log("Подходящих новостей нет, дайджест пропущен");
     return 0;
@@ -695,7 +727,7 @@ async function sendDigest(env, { issue = Math.floor(Date.now() / 3600000) } = {}
       console.log(`Пересказы не сохранились в базу: ${err}`);
     }
   }
-  // единый список без рубрик: сначала найм, затем остальные темы;
+  // единый список без рубрик: сначала стартапы и найм, затем остальные темы;
   // непересказанное остаётся в очереди и попробует попасть в следующий выпуск
   const ready = events.map((event, i) => ({ event, html: parts[i] })).filter((item) => item.html);
   if (!ready.length) {

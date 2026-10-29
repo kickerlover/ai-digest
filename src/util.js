@@ -109,7 +109,7 @@ export function issueNumber(timeMs, digestCrons) {
  * после picks и перед backup: он прошёл жёсткие критерии, а backup — нет.
  * С одного издания не больше maxPerSource позиций (считается по главной статье).
  */
-export function assemble({ hr = [], picks = [], backup = [] }, { maxHr, total, maxPerSource }) {
+export function assemble({ startups = [], hr = [], picks = [], backup = [] }, { maxHr, maxStartups = 2, total, maxPerSource }) {
   const perSource = {};
   const take = (events, limit) => {
     const picked = [];
@@ -127,9 +127,11 @@ export function assemble({ hr = [], picks = [], backup = [] }, { maxHr, total, m
     return { picked, left };
   };
 
-  const hrPart = take(hr, Math.min(maxHr, total));
-  const restPart = take([...picks, ...hrPart.left, ...backup], total - hrPart.picked.length);
-  return { hrSelected: hrPart.picked, restSelected: restPart.picked };
+  const startupPart = take(startups, Math.min(maxStartups, total));
+  const remaining = total - startupPart.picked.length;
+  const hrPart = take(hr, Math.min(maxHr, remaining));
+  const restPart = take([...picks, ...hrPart.left, ...backup], remaining - hrPart.picked.length);
+  return { startupSelected: startupPart.picked, hrSelected: hrPart.picked, restSelected: restPart.picked };
 }
 
 /**

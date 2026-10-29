@@ -1,8 +1,19 @@
 # AI-дайджест — версия для Cloudflare Workers
 
 Собирает новости из RSS-лент, пересказывает их на русском через LLM и отправляет
-подборку в Telegram-группу два раза в день. Постоянно работающий сервер не нужен:
+подборку в Telegram-группу ежедневно в 09:00 МСК. Постоянно работающий сервер не нужен:
 воркер просыпается по расписанию.
+
+В общий выпуск входят до двух новостей о HRtech / HR AI стартапах: запуски,
+новые функции, содержательные кейсы и инвестиции с описанием продукта.
+Приоритет — подбор, поиск кандидатов, интервью, оценка и онбординг; интересные
+инструменты обучения, удержания и HR-аналитики тоже допустимы. Пересказ объясняет,
+кому полезен продукт и какую задачу решает, со ссылкой на источник новости.
+Добавлены RSS HR Tech Feed и Tech Funding News. Реклама, пустые инвестиционные
+анонсы и повторные события исключаются. Если подходящих стартапов нет, их места
+занимают обычные новости. `MAX_STARTUP_ITEMS` в `wrangler.toml` задаёт лимит
+стартапов внутри общего лимита выпуска (сейчас до 8 позиций), а не сверх него.
+У новой ленты первая пачка запоминается как архив; в выпуски идут следующие статьи.
 
 ## Что заменилось по сравнению с Python-версией
 
@@ -11,12 +22,27 @@
 | SQLite (`news.db`) | база D1 (таблица та же) |
 | feedparser | свой разборщик лент в `src/rss.js` |
 | aiogram | запрос к `api.telegram.org` |
-| библиотека anthropic | запрос к `api.anthropic.com` |
+| библиотека anthropic | запрос к `api.openai.com` |
 | APScheduler | крон Cloudflare в `wrangler.toml` |
 | `.env` | переменные в `wrangler.toml` и секреты |
 | `python ai_digest_bot.py --now` | `/digest?token=…` в браузере |
 
 ## Перед деплоем
+
+Для LLM используется OpenAI Responses API: `gpt-5.4-mini` для пересказов,
+`gpt-5.4` для отбора новостей. Модели задаются в `LLM_MODEL` и `SELECT_MODEL`.
+Нужен ключ OpenAI API с доступом к выбранным моделям.
+
+Если бот уже развёрнут с Anthropic, добавь новый секрет и обнови Worker:
+
+```bash
+npx wrangler secret put OPENAI_API_KEY
+npm run deploy
+```
+
+Для Python/Docker обнови зависимости из `requirements.txt` (или пересобери образ),
+замени ключ в `.env` на `OPENAI_API_KEY` и укажи `LLM_MODEL=gpt-5.4-mini`.
+Старый ключ Anthropic больше не используется.
 
 В `wrangler.toml` подставь свой `CHAT_ID` (id группы). Расписание там задано в UTC:
 `0 6` — это 09:00 по Москве, дайджест выходит раз в день. Если нужен другой часовой пояс,
@@ -31,7 +57,7 @@ npx wrangler d1 create ai-digest-db
 # полученный database_id вставить в wrangler.toml
 npx wrangler d1 execute ai-digest-db --remote --file=./schema.sql
 npx wrangler secret put BOT_TOKEN
-npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put OPENAI_API_KEY
 npx wrangler secret put TRIGGER_TOKEN
 npm run deploy
 ```
